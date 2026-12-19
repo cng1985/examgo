@@ -3,3 +3,9 @@ dist/
 *.db*
 .env
 /server
+/data/
+/release/
+/examgo
+/configs/*.local.yaml
+/run/
+/logs/
