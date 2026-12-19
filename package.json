@@ -1,0 +1,14 @@
+{
+  "private": true,
+  "scripts": {
+    "build": "vite build web && vite build web-admin --base=/web-admin/",
+    "start": "bash scripts/server.sh",
+    "demo": "EXAM_DEMO=1 bash scripts/server.sh"
+  },
+  "dependencies": {
+    "lucide-react": "^1.94.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vite": "^8.4.4"
+  }
+}
