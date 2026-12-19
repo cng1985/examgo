@@ -305,3 +305,53 @@ footer {
     word-break: break-word;
   }
 }
+.bank-buttons,
+.subject-add,
+.draft-tabs {
+  display: flex;
+  gap: 10px;
+}
+.bank-buttons,
+.draft-tabs,
+.filters {
+  flex-wrap: wrap;
+}
+.bank-buttons .el-button + .el-button,
+.subject-add .el-button + .el-button,
+.draft-tabs .el-button + .el-button {
+  margin-left: 0;
+}
+.bank-buttons:empty {
+  display: none;
+}
+.toolbar.filters .el-select {
+  width: 165px;
+  max-width: 100%;
+}
+.toolbar.filters > .el-input {
+  flex: 1;
+  min-width: 160px;
+}
+.el-dialog .el-alert {
+  margin-bottom: 16px;
+}
+.draft-tabs {
+  margin: 12px 0;
+}
+@media (max-width: 720px) {
+  .heading {
+    flex-wrap: wrap;
+  }
+  .bank-buttons .el-button {
+    padding: 7px 9px;
+  }
+  .toolbar.filters {
+    flex-wrap: wrap;
+  }
+  .toolbar.filters .el-select {
+    width: calc(50% - 5px);
+  }
+  .subject-add {
+    flex-wrap: wrap;
+  }
+}

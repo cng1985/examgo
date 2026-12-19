@@ -21,21 +21,8 @@ func (r *Resource) Question(ctx context.Context, x *QuestionRequest) (response.R
 		return out, fault.Denied
 	}
 	q := Question(x.Question)
-	if q.ID < 0 || !slices.Contains(kinds, q.Kind) || strings.TrimSpace(q.Title) == "" || strings.TrimSpace(q.Answer) == "" || q.Subject == "" {
-		return out, fault.Invalid("请填写完整题目")
-	}
-	if q.Kind == "选择题" {
-		if len(q.Options) < 2 || !slices.Contains(q.Options, q.Answer) {
-			return out, fault.Invalid("至少设置两个选项，并从中选择答案")
-		}
-		for i, v := range q.Options {
-			if strings.TrimSpace(v) == "" || slices.Contains(q.Options[:i], v) {
-				return out, fault.Invalid("选项不能为空或重复")
-			}
-		}
-	}
-	if q.Kind == "判断题" && q.Answer != "正确" && q.Answer != "错误" {
-		return out, fault.Invalid("请选择判断题答案")
+	if e := validate(&q); e != nil {
+		return out, e
 	}
 	if e := r.repo.question(ctx, &q); e != nil {
 		return out, e
@@ -81,4 +68,34 @@ func (r *Resource) DeletePaper(ctx context.Context, x *DeleteRequest) (response.
 		return out, e
 	}
 	return response.OK(BankResponse{x.ID}), nil
+}
+
+func validate(q *Question) error {
+	q.Title = strings.TrimSpace(q.Title)
+	q.Answer = strings.TrimSpace(q.Answer)
+	if q.Kind != "选择题" {
+		q.Options = nil
+	}
+	for i := range q.Options {
+		q.Options[i] = strings.TrimSpace(q.Options[i])
+	}
+	if q.ID < 0 || !slices.Contains(kinds, q.Kind) || strings.TrimSpace(q.Title) == "" || strings.TrimSpace(q.Answer) == "" || q.Subject == "" {
+		return fault.Invalid("请填写完整题目")
+	}
+	if q.Kind == "选择题" {
+		if len(q.Options) < 2 || !slices.Contains(q.Options, q.Answer) {
+			return fault.Invalid("至少设置两个选项，并从中选择答案")
+		}
+		seen := make(map[string]bool, len(q.Options))
+		for _, v := range q.Options {
+			if v == "" || seen[v] {
+				return fault.Invalid("选项不能为空或重复")
+			}
+			seen[v] = true
+		}
+	}
+	if q.Kind == "判断题" && q.Answer != "正确" && q.Answer != "错误" {
+		return fault.Invalid("请选择判断题答案")
+	}
+	return nil
 }

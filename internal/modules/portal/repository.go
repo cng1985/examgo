@@ -16,7 +16,8 @@ type Repository struct{ db *gorm.DB }
 func NewRepository(db *gorm.DB) *Repository { return &Repository{db} }
 
 type snapshot struct {
-	me account.User
+	me       account.User
+	subjects []bank.SubjectSimple
 
 	papers    []bank.Paper
 	questions []bank.Question
@@ -34,6 +35,9 @@ func (r *Repository) load(ctx context.Context) (snapshot, error) {
 	}
 	papers, questions, records := db, db, db
 	if s.Admin {
+		if e := db.Model(&bank.Subject{}).Select("subjects.id,subjects.name,COUNT(questions.id) AS count").Joins("LEFT JOIN questions ON questions.subject=subjects.name").Group("subjects.id,subjects.name").Order("subjects.id").Scan(&v.subjects).Error; e != nil {
+			return v, e
+		}
 		return v, db.First(&v.config).Error
 	} else {
 		papers = db.Where("published=?", true)
@@ -100,6 +104,12 @@ func (r *Repository) Papers(ctx context.Context, x *AdminSearch) (response.PageR
 }
 func (r *Repository) Questions(ctx context.Context, x *AdminSearch) (response.PageResponse[bank.QuestionSimple], error) {
 	db := r.db.WithContext(ctx).Model(&bank.Question{}).Order("id desc")
+	if x.Subject != "" {
+		db = db.Where("subject=?", x.Subject)
+	}
+	if x.Kind != "" {
+		db = db.Where("kind=?", x.Kind)
+	}
 	if x.Keyword != "" {
 		q := "%" + x.Keyword + "%"
 		db = db.Where("title LIKE ? OR kind LIKE ? OR subject LIKE ?", q, q, q)

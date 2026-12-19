@@ -65,10 +65,12 @@ func (r *Repository) configure(ctx context.Context, c Config) error {
 			return e
 		}
 		c.ID = old.ID
-		if c.URL == old.URL && c.Secret == "" {
+		if c.NoKey {
+			c.Secret = ""
+		} else if c.URL == old.URL && c.Secret == "" {
 			c.Secret = old.Secret
 		}
-		if c.Enabled && c.Secret == "" {
+		if c.Enabled && !c.NoKey && c.Secret == "" {
 			return fault.Invalid("启用 AI 或变更服务地址需要填写 API Key")
 		}
 		return tx.Save(&c).Error

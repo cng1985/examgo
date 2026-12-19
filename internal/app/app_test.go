@@ -144,6 +144,19 @@ func TestDatabaseRoundTrip(t *testing.T) {
 				t.Fatal("incorrect partial score")
 			}
 			post(admin, "mark", exam.MarkRequest{ID: r.ID, Marks: []int{100, 100, 100, 80}}, 200)
+			var sub bank.BankResponse
+			check(t, json.Unmarshal(post(admin, "subject", bank.SubjectRequest{Name: "物理测试"}, 200), &sub))
+			batch := bank.ImportRequest{Questions: []bank.QuestionSimple{{Kind: "判断题", Title: "速度是矢量", Answer: "正确", Subject: "物理测试"}}}
+			post(admin, "question/import", batch, 200)
+			post(admin, "question/import", batch, 400)
+			post(admin, "subject", bank.SubjectRequest{ID: sub.ID, Name: "力学测试"}, 200)
+			post(admin, "deleteSubject", sub, 400)
+			var summary struct{ Subjects []bank.SubjectSimple }
+			check(t, json.Unmarshal(post(admin, "state", nil, 200), &summary))
+			last := summary.Subjects[len(summary.Subjects)-1]
+			if last.Name != "力学测试" || last.Count != 1 {
+				t.Fatal("unexpected subject summary", last)
+			}
 			check(t, app.Stop(ctx))
 			stopped = true
 			reopened, e := database.Open(cfg)

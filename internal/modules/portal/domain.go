@@ -8,6 +8,7 @@ import (
 
 type PortalSearch struct{}
 type PortalResponse struct {
+	Subjects  []bank.SubjectSimple  `json:"subjects"`
 	Me        account.StudentSimple `json:"me"`
 	Papers    []bank.PaperSimple    `json:"papers"`
 	Questions []bank.QuestionSimple `json:"questions"`
@@ -21,6 +22,8 @@ type PortalResponse struct {
 type AdminSearch struct {
 	Page    int    `json:"page" binding:"min=1,max=1000000"`
 	Size    int    `json:"page_size" binding:"min=1,max=100"`
+	Subject string `json:"subject"`
+	Kind    string `json:"kind"`
 	Keyword string `json:"keyword" binding:"max=120"`
 }
 type GradingSimple struct {

@@ -36,8 +36,8 @@ type AttemptSimple struct {
 }
 type PracticeSimple Practice
 type ConfigSimple struct {
-	URL, Model string
-	Enabled    bool
+	URL, Model     string
+	Enabled, NoKey bool
 }
 type ConfigRequest struct {
 	Config ConfigSimple

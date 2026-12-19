@@ -2,9 +2,15 @@
 import { api } from "@/services/api";
 import { onUnmounted, defineAsyncComponent, computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
-import { Plus, Refresh, Search } from "@element-plus/icons-vue";
+import {
+  Plus,
+  Refresh,
+  Search,
+  MagicStick,
+  CollectionTag,
+} from "@element-plus/icons-vue";
 import { ElMessage, ElMessageBox } from "element-plus";
-import { stamp } from "@ui/session";
+import { kinds, stamp } from "@ui/session";
 const media = window.matchMedia("(max-width: 720px)");
 const compact = ref(media.matches);
 const resize = () => (compact.value = media.matches);
@@ -18,6 +24,27 @@ const Question = defineAsyncComponent(() => import("./question/Editor.vue"));
 const Student = defineAsyncComponent(() => import("./student/Editor.vue"));
 const Grading = defineAsyncComponent(() => import("./grading/Editor.vue"));
 const AI = defineAsyncComponent(() => import("./ai/Editor.vue"));
+const Generate = defineAsyncComponent(() => import("./question/Generate.vue"));
+const Subjects = defineAsyncComponent(() => import("./question/Subjects.vue"));
+const subject = ref(""),
+  kindFilter = ref(""),
+  subjectsOpen = ref(false),
+  generating = ref(false);
+function added(name) {
+  subject.value = name;
+  kindFilter.value = "";
+  query.value = "";
+  page.value = 1;
+  generating.value = false;
+}
+function startAI() {
+  if (!s.data.subjects.length) {
+    subjectsOpen.value = true;
+    ElMessage.info("请先添加学科");
+    return;
+  }
+  generating.value = true;
+}
 const route = useRoute(),
   d = computed(() => s.data),
   op = computed(() => route.meta.op);
@@ -34,7 +61,7 @@ const rows = ref([]),
   total = ref(0);
 const pages = computed(() => Math.max(1, Math.ceil(total.value / size.value)));
 watch(
-  [op, query, page, d, size],
+  [op, query, page, d, size, subject, kindFilter],
   async ([kind, keyword, n], _, cleanup) => {
     const controller = new AbortController();
     cleanup(() => controller.abort());
@@ -44,7 +71,13 @@ watch(
     try {
       const result = await api(
         kind + "/search",
-        { page: n, page_size: size.value, keyword },
+        {
+          page: n,
+          page_size: size.value,
+          keyword,
+          subject: subject.value,
+          kind: kindFilter.value,
+        },
         controller.signal,
       );
       if (controller.signal.aborted) return;
@@ -63,8 +96,12 @@ watch(
   },
   { immediate: true },
 );
-watch([query, size], () => (page.value = 1));
+watch([query, size, subject, kindFilter], () => (page.value = 1));
 watch(op, () => {
+  subject.value = "";
+  kindFilter.value = "";
+  subjectsOpen.value = false;
+  generating.value = false;
   rows.value = [];
   total.value = 0;
   edit.value = null;
@@ -72,6 +109,11 @@ watch(op, () => {
   page.value = 1;
 });
 function open(r) {
+  if (op.value === "question" && !s.data.subjects.length) {
+    subjectsOpen.value = true;
+    ElMessage.info("请先添加学科");
+    return;
+  }
   edit.value = JSON.parse(
     JSON.stringify(
       r ||
@@ -83,7 +125,12 @@ function open(r) {
             Published: true,
             IDs: [],
           },
-          question: { Kind: "选择题", Options: [], Answer: "" },
+          question: {
+            Subject: subject.value || s.data.subjects[0]?.Name,
+            Kind: kindFilter.value || "选择题",
+            Options: [],
+            Answer: "",
+          },
           user: {},
         }[op.value],
     ),
@@ -121,18 +168,61 @@ const status = {
 <template>
   <div class="heading">
     <h1>{{ route.name }}</h1>
-    <el-button
-      type="primary"
-      :icon="Plus"
-      v-if="editors[op] && op !== 'mark'"
-      @click="open()"
-      >新增{{ route.meta.label }}</el-button
-    >
+    <div class="bank-buttons">
+      <template v-if="op === 'question'">
+        <el-button :icon="CollectionTag" @click="subjectsOpen = true"
+          >学科管理</el-button
+        >
+        <el-button type="primary" plain :icon="MagicStick" @click="startAI"
+          >AI 智能出题</el-button
+        >
+      </template>
+      <el-button
+        type="primary"
+        :icon="Plus"
+        v-if="editors[op] && op !== 'mark'"
+        @click="open()"
+        >新增{{ route.meta.label }}</el-button
+      >
+    </div>
   </div>
+  <Subjects
+    v-if="subjectsOpen"
+    @close="subjectsOpen = false"
+    @change="subject = $event"
+  />
+  <Generate
+    v-if="generating"
+    :subject="subject"
+    :kind="kindFilter"
+    @close="generating = false"
+    @added="added"
+  />
   <el-card shadow="never">
     <AI v-if="op === 'config'" @save="save" />
     <template v-else>
-      <div class="toolbar">
+      <div class="toolbar" :class="{ filters: op === 'question' }">
+        <template v-if="op === 'question'">
+          <el-select
+            filterable
+            clearable
+            placeholder="全部学科"
+            v-model="subject"
+            @clear="subject = ''"
+            ><el-option
+              v-for="o in d.subjects"
+              :key="o.ID"
+              :value="o.Name"
+              :label="o.Name"
+          /></el-select>
+          <el-select
+            clearable
+            placeholder="全部题型"
+            v-model="kindFilter"
+            @clear="kindFilter = ''"
+            ><el-option v-for="k in kinds" :key="k" :value="k"
+          /></el-select>
+        </template>
         <el-input
           v-model="query"
           clearable
@@ -226,7 +316,7 @@ const status = {
             ><el-table-column
               prop="Subject"
               min-width="140"
-              label="科目" /><el-table-column
+              label="学科" /><el-table-column
               prop="Kind"
               width="94"
               label="题型"

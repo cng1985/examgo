@@ -17,7 +17,7 @@ func Bootstrap(cfg config.Config, db *gorm.DB) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 	db = db.WithContext(ctx)
-	models := []any{&account.User{}, &bank.Question{}, &bank.Paper{}, &exam.Attempt{}, &exam.Practice{}, &exam.Config{}}
+	models := []any{&account.User{}, &bank.Subject{}, &bank.Question{}, &bank.Paper{}, &exam.Attempt{}, &exam.Practice{}, &exam.Config{}}
 	if cfg.Migration.Auto {
 		if e := db.AutoMigrate(models...); e != nil {
 			return e
@@ -31,8 +31,11 @@ func Bootstrap(cfg config.Config, db *gorm.DB) error {
 	}
 	return db.Transaction(func(tx *gorm.DB) error {
 		var n int64
-		if e := tx.Model(&account.User{}).Count(&n).Error; e != nil || n != 0 {
+		if e := tx.Model(&account.User{}).Count(&n).Error; e != nil {
 			return e
+		}
+		if n != 0 {
+			return bank.BackfillSubjects(tx)
 		}
 		p := os.Getenv("ADMIN_PASSWORD")
 		if cfg.Demo {
@@ -51,7 +54,10 @@ func Bootstrap(cfg config.Config, db *gorm.DB) error {
 			return e
 		}
 		if cfg.Demo {
-			return seed(tx)
+			if e = seed(tx); e != nil {
+				return e
+			}
+			return bank.BackfillSubjects(tx)
 		}
 		return nil
 	})

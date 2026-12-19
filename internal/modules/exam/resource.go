@@ -136,12 +136,13 @@ func (a *Resource) Configure(ctx context.Context, x *ConfigRequest) (result, err
 		return result{}, fault.Denied
 	}
 	cfg := x.Config
-	cfg.URL = strings.TrimRight(cfg.URL, "/")
+	cfg.URL = strings.TrimRight(strings.TrimSpace(cfg.URL), "/")
+	cfg.Model = strings.TrimSpace(cfg.Model)
 	v, e := url.Parse(cfg.URL)
-	if e != nil || v.Scheme != "https" || v.Host == "" || v.User != nil || v.RawQuery != "" || cfg.Model == "" {
-		return result{}, fault.Invalid("请检查 HTTPS 接口地址和模型名称")
+	if e != nil || (v.Scheme != "https" && v.Scheme != "http") || v.Hostname() == "" || v.Fragment != "" || v.ForceQuery || v.User != nil || v.RawQuery != "" || cfg.Model == "" {
+		return result{}, fault.Invalid("请检查 HTTP 或 HTTPS 接口地址和模型名称")
 	}
-	return done(1, a.repo.configure(ctx, Config{URL: cfg.URL, Model: cfg.Model, Enabled: cfg.Enabled, Secret: x.Key}))
+	return done(1, a.repo.configure(ctx, Config{URL: cfg.URL, Model: cfg.Model, Enabled: cfg.Enabled, NoKey: cfg.NoKey, Secret: strings.TrimSpace(x.Key)}))
 }
 func (a *Resource) Mark(ctx context.Context, x *MarkRequest) (result, error) {
 	if !domain.IsAdmin(ctx) {

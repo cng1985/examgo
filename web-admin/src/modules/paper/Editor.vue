@@ -76,19 +76,20 @@ onMounted(async () => {
       ><el-radio-button :value="false">手动选题</el-radio-button
       ><el-radio-button :value="true">自动组卷</el-radio-button></el-radio-group
     >
-    <template v-if="auto">
-      <el-form-item label="抽题科目"
-        ><el-select
-          v-model="subject"
-          placeholder="全部科目"
-          clearable
-          @clear="subject = ''"
-          ><el-option
-            v-for="o in new Set(questions.map((q) => q.Subject))"
-            :key="o"
-            :value="o" /></el-select
-      ></el-form-item>
-      <div class="pair">
+
+    <el-form-item label="抽题学科"
+      ><el-select
+        v-model="subject"
+        placeholder="全部学科"
+        clearable
+        @clear="subject = ''"
+        ><el-option
+          v-for="o in s.data.subjects.map((o) => o.Name)"
+          :key="o"
+          :value="o" /></el-select
+    ></el-form-item>
+    <template v-if="auto"
+      ><div class="pair">
         <el-form-item
           v-for="k in kinds"
           :key="k"
@@ -117,7 +118,12 @@ onMounted(async () => {
       <p>已选 {{ v.IDs.length }} 题 · 各题等权，共 100 分</p>
       <el-scrollbar max-height="220px"
         ><el-checkbox-group v-model="v.IDs" :max="200" class="choices">
-          <el-checkbox v-for="q in questions" :key="q.ID" :value="q.ID"
+          <el-checkbox
+            v-for="q in questions.filter(
+              (item) => !subject || item.Subject === subject,
+            )"
+            :key="q.ID"
+            :value="q.ID"
             >{{ q.Subject }} · {{ q.Kind }} · {{ q.Title }}</el-checkbox
           >
         </el-checkbox-group></el-scrollbar

@@ -1,6 +1,9 @@
 package exam
 
-import "examgo/internal/modules/bank"
+import (
+	"examgo/internal/modules/bank"
+	"examgo/internal/platform/ai"
+)
 
 type Attempt struct {
 	ID                      int
@@ -20,9 +23,4 @@ type Practice struct {
 	At       int64
 	Correct  bool
 }
-type Config struct {
-	ID         int
-	URL, Model string
-	Enabled    bool
-	Secret     string `json:"-"`
-}
+type Config = ai.Config

@@ -10,6 +10,7 @@ import (
 func convert(v snapshot) PortalResponse {
 	o := PortalResponse{Now: time.Now().Unix(), Me: account.Student(v.me), Questions: []bank.QuestionSimple{}, Papers: []bank.PaperSimple{}, Practice: []exam.PracticeSimple{}, Records: []exam.AttemptSimple{}}
 	if v.me.Admin {
+		o.Subjects = append([]bank.SubjectSimple{}, v.subjects...)
 		cfg := exam.Settings(v.config)
 		o.Config = &cfg
 		o.HasKey = v.config.Secret != ""

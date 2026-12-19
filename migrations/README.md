@@ -1,6 +1,6 @@
 # 升级与恢复
 
-本次继续使用 users、questions、papers、attempts、practices、configs 六张表。默认 SQLite 驱动由原 CGO 版本切换为 go-common 的纯 Go 实现。原有 SQLite 路径不自动迁移。
+本次新增 subjects 表和 configs.no_key 字段。启动时从 questions.subject 补齐已有学科，保留题目编号及历史答卷。默认 SQLite 驱动由原 CGO 版本切换为 go-common 的纯 Go 实现。原有 SQLite 路径不自动迁移。
 
 1. 停止写入并备份旧程序、配置和数据库。SQLite 关闭所有连接后使用 SQLite backup API 或一致性快照，不能只复制仍有写入的主文件。网络库使用相应数据库的备份及恢复工具。
 2. 在独立目录或测试库恢复备份。旧版根目录的 examgo.db 可以用 DB_PATH 指向其绝对路径，或将备份恢复至 data/examgo.db。演示数据与正式数据分开存储。

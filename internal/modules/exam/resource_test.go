@@ -80,3 +80,31 @@ func TestAIReview(t *testing.T) {
 		}
 	}
 }
+
+func TestHTTPConfiguration(t *testing.T) {
+	a := fixture(t)
+	ctx := domain.With(a.ctx, domain.Scope{ActorID: 1, Admin: true})
+	check(a.repo.db.Create(&Config{URL: "https://example.com/v1", Secret: "previous"}).Error)
+	req := &ConfigRequest{Config: ConfigSimple{URL: "http://example.com/v1/", Model: "local", Enabled: true}}
+	if _, err := a.Configure(ctx, req); err == nil {
+		t.Fatal("reused existing secret over HTTP")
+	}
+	req.Key = "local-key"
+	_, err := a.Configure(ctx, req)
+	check(err)
+	req.Key = ""
+	_, err = a.Configure(ctx, req)
+	check(err)
+	var got Config
+	check(a.repo.db.First(&got).Error)
+	if got.URL != "http://example.com/v1" || got.Secret != "local-key" {
+		t.Fatal("HTTP configuration not retained")
+	}
+	req.Config.NoKey = true
+	_, err = a.Configure(ctx, req)
+	check(err)
+	check(a.repo.db.First(&got).Error)
+	if got.Secret != "" || !got.NoKey {
+		t.Fatal("anonymous service kept key")
+	}
+}

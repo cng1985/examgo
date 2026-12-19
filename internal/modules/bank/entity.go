@@ -14,3 +14,8 @@ type Paper struct {
 	Published  bool
 	IDs        []int `gorm:"serializer:json"`
 }
+
+type Subject struct {
+	ID   int
+	Name string `gorm:"size:191;uniqueIndex"`
+}
